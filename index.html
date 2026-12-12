@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Xem Chung</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f5f1fc;--card:#fff;--ink:#22143d;--line:#cfc3e8}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#1b1030;--card:#2a1b47;--ink:#f5f1fc;--line:#4a3773}}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:640px;padding:12px;background:var(--bg);color:var(--ink);font:16px/1.4 "Baloo 2",sans-serif}
+h1{margin:4px 0;font-weight:800}
+input,button{font:inherit;min-width:0;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+button{border:0;background:#ffc145;color:#22143d;font-weight:800}
+button:disabled{opacity:.5}
+.row{display:flex;gap:8px;margin:8px 0}
+.row input,.wide{flex:1;width:100%}
+.ticket{display:flex;justify-content:space-between;align-items:center;border:2px dashed #ffc145;border-radius:12px;padding:8px 12px}
+.ticket b{font-size:22px;letter-spacing:2px}
+#box{aspect-ratio:16/9;background:#000}
+#box iframe{width:100%;height:100%;border:0}
+#log{height:220px;overflow-y:auto;background:var(--card);border-radius:12px;padding:10px;margin-top:8px;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<h1>Xem Chung</h1>
+<p id="msg" role="status">Đang kết nối…</p>
+<section id="home">
+  <input id="name" class="wide" maxlength="20" placeholder="Tên của bạn">
+  <div class="row"><button id="create" class="wide" disabled>Tạo phòng mới</button></div>
+  <div class="row"><input id="code" maxlength="6" placeholder="Mã phòng"><button id="join" disabled>Vào phòng</button></div>
+</section>
+<section id="room" hidden>
+  <div class="ticket"><span>Mã phòng <b id="roomCode"></b></span><button id="share">Chép link mời</button></div>
+  <form class="row" id="videoForm"><input id="link" placeholder="Dán link YouTube"><button>Chọn video</button></form>
+  <div id="box"><div id="player"></div></div>
+  <div id="log" aria-live="polite"></div>
+  <form class="row" id="chatForm"><input id="text" maxlength="300" placeholder="Nhắn gì đó"><button>Gửi</button></form>
+</section>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+import {getAuth,signInAnonymously} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+import {getDatabase,ref,set,push,onValue,onChildAdded,query,limitToLast,serverTimestamp} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
+
+const app=initializeApp({
+  apiKey:"AIzaSyB8qx_7Wm_2wFrakPEaxqbxy9EYDwBhoLY",
+  authDomain:"xemchung-54e1d.firebaseapp.com",
+  databaseURL:"https://xemchung-54e1d-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId:"xemchung-54e1d",
+  storageBucket:"xemchung-54e1d.firebasestorage.app",
+  messagingSenderId:"291828157310",
+  appId:"1:291828157310:web:01b91aabd495c94aa2812f"
+});
+const db=getDatabase(app), $=id=>document.getElementById(id);
+const say=t=>$('msg').textContent=t;
+let room,st,player,ready=false,cur,started=false,quiet=0,offset=0;
+
+signInAnonymously(getAuth(app)).then(()=>{
+  say('');$('create').disabled=$('join').disabled=false;
+  $('code').value=location.hash.slice(1);
+}).catch(e=>say('Lỗi kết nối: '+e.code));
+
+const target=()=>st.t+(st.playing?Math.max(0,(Date.now()+offset-st.at)/1000):0);
+const save=(v,playing,t)=>set(ref(db,`rooms/${room}/state`),{v,playing,t,at:serverTimestamp()}).catch(e=>say('Lỗi lưu: '+e.message));
+
+function apply(){
+  if(!ready||!st)return;
+  quiet=Date.now()+1500;
+  if(st.v!==cur){
+    cur=st.v;started=false;
+    st.playing?player.loadVideoById(cur,target()):player.cueVideoById(cur,st.t);
+    return;
+  }
+  const s=player.getPlayerState();
+  if(!st.playing&&(s===-1||s===5))return;
+  if(Math.abs(player.getCurrentTime()-target())>2)player.seekTo(target(),true);
+  st.playing?player.playVideo():player.pauseVideo();
+}
+
+function changed({data}){
+  if(!st||(data!==1&&data!==2))return;
+  if(!started){
+    if(data!==1)return;
+    started=true;
+    if(st.playing)return apply();
+  }
+  if(Date.now()<quiet)return;
+  const playing=data===1,t=player.getCurrentTime();
+  if(playing!==st.playing||Math.abs(t-target())>3)save(cur,playing,t);
+}
+
+function enter(code){
+  code=code.trim().toUpperCase();
+  if(!/^[A-Z0-9]{6}$/.test(code))return say('Mã phòng gồm 6 ký tự.');
+  room=code;location.hash=code;say('');
+  $('home').hidden=true;$('room').hidden=false;$('roomCode').textContent=code;
+  onValue(ref(db,'.info/serverTimeOffset'),s=>offset=s.val()||0);
+  onValue(ref(db,`rooms/${room}/state`),s=>{st=s.val();apply()},e=>say('Lỗi: '+e.message));
+  onChildAdded(query(ref(db,`rooms/${room}/chat`),limitToLast(50)),s=>{
+    const m=s.val(),line=document.createElement('div');
+    line.textContent=m.name+': '+m.text;
+    $('log').append(line);$('log').scrollTop=$('log').scrollHeight;
+  });
+  window.onYouTubeIframeAPIReady=()=>{
+    player=new YT.Player('player',{playerVars:{playsinline:1},events:{onReady:()=>{ready=true;apply()},onStateChange:changed}});
+  };
+  const tag=document.createElement('script');
+  tag.src='https://www.youtube.com/iframe_api';document.body.append(tag);
+}
+
+const abc='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+$('create').onclick=()=>enter(Array.from({length:6},()=>abc[Math.random()*32|0]).join(''));
+$('join').onclick=()=>enter($('code').value);
+$('share').onclick=()=>navigator.clipboard.writeText(location.href).then(()=>$('share').textContent='Đã chép');
+$('videoForm').onsubmit=e=>{
+  e.preventDefault();
+  const m=$('link').value.match(/(?:youtu\.be\/|[?&]v=|shorts\/|embed\/|live\/)([\w-]{11})/);
+  if(!m)return say('Link YouTube chưa đúng.');
+  say('');$('link').value='';save(m[1],false,0);
+};
+$('chatForm').onsubmit=e=>{
+  e.preventDefault();
+  const text=$('text').value.trim();
+  if(!text)return;
+  push(ref(db,`rooms/${room}/chat`),{name:$('name').value.trim()||'Khách',text,at:serverTimestamp()}).catch(x=>say('Lỗi gửi: '+x.message));
+  $('text').value='';
+};
+</script>
+</body>
+</html>
