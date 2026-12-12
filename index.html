@@ -24,6 +24,8 @@ button:disabled{opacity:.5}
 .ticket b{font-size:22px;letter-spacing:2px}
 #box{aspect-ratio:16/9;background:#000}
 #box iframe{width:100%;height:100%;border:0}
+a{color:inherit}
+#log div{cursor:pointer}
 #log{height:220px;overflow-y:auto;background:var(--card);border-radius:12px;padding:10px;margin-top:8px;overflow-wrap:anywhere}
 [hidden]{display:none!important}
 </style>
@@ -33,6 +35,7 @@ button:disabled{opacity:.5}
 <p id="msg" role="status">Đang kết nối…</p>
 <section id="home">
   <input id="name" class="wide" maxlength="20" placeholder="Tên của bạn">
+  <label style="display:flex;gap:8px;margin:8px 0"><input type="checkbox" id="agree"><span>Tôi đủ 18 tuổi và đồng ý <a href="privacy.html" target="_blank">Nội quy và Chính sách quyền riêng tư</a></span></label>
   <div class="row"><button id="create" class="wide" disabled>Tạo phòng mới</button></div>
   <div class="row"><input id="code" maxlength="6" placeholder="Mã phòng"><button id="join" disabled>Vào phòng</button></div>
 </section>
@@ -41,7 +44,9 @@ button:disabled{opacity:.5}
   <form class="row" id="videoForm"><input id="link" placeholder="Dán link YouTube"><button>Chọn video</button></form>
   <div id="box"><div id="player"></div></div>
   <div id="log" aria-live="polite"></div>
+  <div class="row" id="actions" hidden><b id="who" style="flex:1;align-self:center"></b><button id="report">Báo cáo</button><button id="block">Chặn</button><button id="cancel">Đóng</button></div>
   <form class="row" id="chatForm"><input id="text" maxlength="300" placeholder="Nhắn gì đó"><button>Gửi</button></form>
+  <p><button id="reportRoom">Báo cáo phòng này</button> <a href="privacy.html" target="_blank">Nội quy</a></p>
 </section>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
@@ -61,7 +66,10 @@ const db=getDatabase(app), $=id=>document.getElementById(id);
 const say=t=>$('msg').textContent=t;
 let room,st,player,ready=false,cur,started=false,quiet=0,offset=0;
 
-signInAnonymously(getAuth(app)).then(()=>{
+const auth=getAuth(app);
+let picked,blocked;
+try{blocked=new Set(JSON.parse(localStorage.getItem('blocked')||'[]'))}catch{blocked=new Set()}
+signInAnonymously(auth).then(()=>{
   say('');$('create').disabled=$('join').disabled=false;
   $('code').value=location.hash.slice(1);
 }).catch(e=>say('Lỗi kết nối: '+e.code));
@@ -97,6 +105,7 @@ function changed({data}){
 
 function enter(code){
   code=code.trim().toUpperCase();
+  if(!$('agree').checked)return say('Hãy đánh dấu đồng ý nội quy trước.');
   if(!/^[A-Z0-9]{6}$/.test(code))return say('Mã phòng gồm 6 ký tự.');
   room=code;location.hash=code;say('');
   $('home').hidden=true;$('room').hidden=false;$('roomCode').textContent=code;
@@ -105,6 +114,8 @@ function enter(code){
   onChildAdded(query(ref(db,`rooms/${room}/chat`),limitToLast(50)),s=>{
     const m=s.val(),line=document.createElement('div');
     line.textContent=m.name+': '+m.text;
+    line.dataset.uid=m.uid||'';line.hidden=blocked.has(m.uid);
+    if(m.uid&&m.uid!==auth.currentUser.uid)line.onclick=()=>{picked=m;$('who').textContent=m.name;$('actions').hidden=false};
     $('log').append(line);$('log').scrollTop=$('log').scrollHeight;
   });
   window.onYouTubeIframeAPIReady=()=>{
@@ -128,9 +139,19 @@ $('chatForm').onsubmit=e=>{
   e.preventDefault();
   const text=$('text').value.trim();
   if(!text)return;
-  push(ref(db,`rooms/${room}/chat`),{name:$('name').value.trim()||'Khách',text,at:serverTimestamp()}).catch(x=>say('Lỗi gửi: '+x.message));
+  push(ref(db,`rooms/${room}/chat`),{uid:auth.currentUser.uid,name:$('name').value.trim()||'Khách',text,at:serverTimestamp()}).catch(x=>say('Lỗi gửi: '+x.message));
   $('text').value='';
 };
+const report=data=>push(ref(db,'reports'),{by:auth.currentUser.uid,room,at:serverTimestamp(),...data});
+$('report').onclick=()=>report({target:picked.uid,name:picked.name,text:picked.text}).then(()=>$('who').textContent='Đã gửi báo cáo').catch(()=>$('who').textContent='Gửi báo cáo bị lỗi');
+$('block').onclick=()=>{
+  blocked.add(picked.uid);
+  try{localStorage.setItem('blocked',JSON.stringify([...blocked]))}catch{}
+  for(const d of $('log').children)if(d.dataset.uid===picked.uid)d.hidden=true;
+  $('actions').hidden=true;
+};
+$('cancel').onclick=()=>$('actions').hidden=true;
+$('reportRoom').onclick=()=>report({video:cur||''}).then(()=>$('reportRoom').textContent='Đã báo cáo').catch(()=>$('reportRoom').textContent='Báo cáo bị lỗi');
 </script>
 </body>
 </html>
