@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Video ngắn - Xem Chung</title>
+<style>
+:root{color-scheme:light;--bg:#f5f1fc;--card:#fff;--ink:#22143d;--line:#cfc3e8}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#1b1030;--card:#2a1b47;--ink:#f5f1fc;--line:#4a3773}}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:640px;padding:12px;background:var(--bg);color:var(--ink);font:16px/1.4 sans-serif}
+a{color:inherit}
+input,button{font:inherit;min-width:0;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+button{border:0;background:#ffc145;color:#22143d;font-weight:700}
+.row{display:flex;gap:8px;margin:8px 0;align-items:center}
+.row>*{flex:1;text-align:center}
+#box{height:60vh;aspect-ratio:9/16;max-width:100%;margin:auto;background:#000}
+#box iframe{width:100%;height:100%;border:0}
+#panel{touch-action:none;border:1px dashed var(--line);border-radius:12px;padding:12px;text-align:center;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="row"><a href="./">← Xem chung</a><b>Video ngắn</b></div>
+<div id="box"><div id="player"></div></div>
+<div id="panel"><b id="who">Đang tải…</b><br><small>Vuốt lên hoặc xuống ở khung này để đổi video</small></div>
+<div class="row"><button id="prev">▲ Trước</button><button id="like">♡ 0</button><button id="next">▼ Tiếp</button></div>
+<div class="row"><button id="together">Xem chung</button><button id="report">Báo cáo</button><button id="block">Chặn</button></div>
+<p id="msg" role="status"></p>
+<label style="display:flex;gap:8px"><input type="checkbox" id="agree"><span>Tôi đủ 18 tuổi và đồng ý <a href="privacy.html">Nội quy</a></span></label>
+<div class="row"><input id="name" maxlength="20" placeholder="Tên của bạn"></div>
+<form class="row" id="form"><input id="link" placeholder="Link YouTube Shorts" style="flex:3"><button>Đăng</button></form>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+import {getAuth,signInAnonymously} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+import {getDatabase,ref,set,push,get,query,limitToLast} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
+
+const app=initializeApp({
+  apiKey:"AIzaSyB8qx_7Wm_2wFrakPEaxqbxy9EYDwBhoLY",
+  authDomain:"xemchung-54e1d.firebaseapp.com",
+  databaseURL:"https://xemchung-54e1d-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId:"xemchung-54e1d",
+  appId:"1:291828157310:web:01b91aabd495c94aa2812f"
+});
+const auth=getAuth(app),db=getDatabase(app),$=id=>document.getElementById(id);
+const say=t=>$('msg').textContent=t;
+const read=(k,d)=>{try{return localStorage.getItem(k)??d}catch{return d}};
+const keep=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
+let list=[],i=0,player,uid,blocked=new Set();
+try{blocked=new Set(JSON.parse(read('blocked','[]')))}catch{}
+$('agree').checked=read('agreed','')==='1';
+$('agree').onchange=()=>keep('agreed',$('agree').checked?'1':'');
+
+function show(){
+  const s=list[i];
+  $('who').textContent=s?`${s.name} · ${i+1}/${list.length}`:'Chưa có video. Bạn đăng video đầu tiên nhé.';
+  $('like').textContent=s?`${s.likes[uid]?'♥':'♡'} ${Object.keys(s.likes).length}`:'♡ 0';
+}
+function play(){show();if(!player)return;list[i]?player.loadVideoById(list[i].v):player.stopVideo()}
+function go(d){if(!list.length)return;i=(i+d+list.length)%list.length;play()}
+async function load(){
+  const snap=await get(query(ref(db,'shorts'),limitToLast(30)));
+  list=[];
+  snap.forEach(c=>{const s=c.val();if(!blocked.has(s.uid))list.unshift({...s,id:c.key,likes:s.likes||{}})});
+  i=0;show();
+}
+
+signInAnonymously(auth).then(async r=>{
+  uid=r.user.uid;await load();
+  window.onYouTubeIframeAPIReady=()=>new YT.Player('player',{playerVars:{playsinline:1},events:{
+    onReady:e=>{player=e.target;if(list[i])player.cueVideoById(list[i].v)},
+    onStateChange:({data})=>{if(data===0)go(1)}
+  }});
+  const tag=document.createElement('script');tag.src='https://www.youtube.com/iframe_api';document.body.append(tag);
+}).catch(e=>say('Lỗi tải: '+e.message));
+
+let y=0;
+$('panel').ontouchstart=e=>y=e.touches[0].clientY;
+$('panel').ontouchend=e=>{const d=y-e.changedTouches[0].clientY;if(Math.abs(d)>40)go(d>0?1:-1)};
+$('prev').onclick=()=>go(-1);
+$('next').onclick=()=>go(1);
+$('like').onclick=()=>{
+  const s=list[i];if(!s)return;
+  const on=!s.likes[uid];
+  set(ref(db,`shorts/${s.id}/likes/${uid}`),on||null).then(()=>{on?s.likes[uid]=true:delete s.likes[uid];show()}).catch(e=>say('Lỗi: '+e.message));
+};
+$('together').onclick=()=>{if(list[i])location.href='./?v='+list[i].v};
+$('report').onclick=()=>{
+  const s=list[i];if(!s)return;
+  push(ref(db,'reports'),{by:uid,short:s.id,video:s.v,target:s.uid,name:s.name,at:Date.now()}).then(()=>say('Đã gửi báo cáo.')).catch(e=>say('Lỗi: '+e.message));
+};
+$('block').onclick=()=>{
+  const s=list[i];if(!s||s.uid===uid)return say('Không thể chặn video của chính bạn.');
+  blocked.add(s.uid);keep('blocked',JSON.stringify([...blocked]));
+  list=list.filter(x=>x.uid!==s.uid);i=0;play();say('Đã chặn người đăng.');
+};
+$('form').onsubmit=e=>{
+  e.preventDefault();
+  if(!$('agree').checked)return say('Hãy đánh dấu đồng ý nội quy trước.');
+  const m=$('link').value.match(/(?:youtu\.be\/|[?&]v=|shorts\/|embed\/|live\/)([\w-]{11})/);
+  if(!m)return say('Link YouTube chưa đúng.');
+  push(ref(db,'shorts'),{v:m[1],uid,name:$('name').value.trim()||'Khách'})
+    .then(async()=>{$('link').value='';say('Đã đăng.');await load();play()})
+    .catch(x=>say('Lỗi đăng: '+x.message));
+};
+</script>
+</body>
+</html>
