@@ -36,12 +36,16 @@ a{color:inherit}
 <section id="home">
   <input id="name" class="wide" maxlength="20" placeholder="Tên của bạn">
   <label style="display:flex;gap:8px;margin:8px 0"><input type="checkbox" id="agree"><span>Tôi đủ 18 tuổi và đồng ý <a href="privacy.html" target="_blank">Nội quy và Chính sách quyền riêng tư</a></span></label>
+  <label style="display:flex;gap:8px"><input type="checkbox" id="pub"><span>Phòng công khai (người lạ thấy tên bạn và vào được)</span></label>
   <div class="row"><button id="create" class="wide" disabled>Tạo phòng mới</button></div>
+  <div class="row"><button id="random" class="wide" disabled>Vào phòng ngẫu nhiên</button></div>
+  <div id="lobby"></div>
   <div class="row"><input id="code" maxlength="6" placeholder="Mã phòng"><button id="join" disabled>Vào phòng</button></div>
 </section>
 <section id="room" hidden>
-  <div class="ticket"><span>Mã phòng <b id="roomCode"></b></span><button id="share">Chép link mời</button></div>
-  <form class="row" id="videoForm"><input id="link" placeholder="Dán link YouTube"><button>Chọn video</button></form>
+  <div class="ticket"><span>Mã phòng <b id="roomCode"></b><br><small id="count"></small></span><button id="share">Chép link mời</button></div>
+  <form class="row" id="videoForm"><input id="link" placeholder="Dán link YouTube"><button>Phát</button><button type="button" id="addQ">Chờ</button></form>
+  <div class="row" style="align-items:center"><span id="queueInfo" style="flex:1">Hàng chờ trống</span><button id="skip">Bỏ qua ⏭</button><button id="leave">Rời phòng</button></div>
   <div id="box"><div id="player"></div></div>
   <div id="log" aria-live="polite"></div>
   <div class="row" id="actions" hidden><b id="who" style="flex:1;align-self:center"></b><button id="report">Báo cáo</button><button id="block">Chặn</button><button id="cancel">Đóng</button></div>
@@ -51,7 +55,7 @@ a{color:inherit}
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 import {getAuth,signInAnonymously} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-import {getDatabase,ref,set,push,onValue,onChildAdded,query,limitToLast,serverTimestamp} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
+import {getDatabase,ref,set,push,onValue,onChildAdded,query,limitToLast,serverTimestamp,onDisconnect} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
 
 const app=initializeApp({
   apiKey:"AIzaSyB8qx_7Wm_2wFrakPEaxqbxy9EYDwBhoLY",
@@ -67,10 +71,17 @@ const say=t=>$('msg').textContent=t;
 let room,st,player,ready=false,cur,started=false,quiet=0,offset=0;
 
 const auth=getAuth(app);
-let picked,blocked;
+let picked,blocked,open=[],queue=[];
 try{blocked=new Set(JSON.parse(localStorage.getItem('blocked')||'[]'))}catch{blocked=new Set()}
 signInAnonymously(auth).then(()=>{
-  say('');$('create').disabled=$('join').disabled=false;
+  say('');$('create').disabled=$('join').disabled=$('random').disabled=false;
+  onValue(query(ref(db,'lobby'),limitToLast(20)),s=>{
+    open=[];s.forEach(c=>{const n=Object.values(c.val());if(n.length<8)open.push([c.key,n])});
+    $('lobby').replaceChildren(...open.map(([code,n])=>{
+      const b=document.createElement('button');b.className='wide';b.style.marginBottom='6px';
+      b.textContent=`Phòng của ${n[0]} · ${n.length} người`;b.onclick=()=>enter(code);return b;
+    }));
+  },()=>{});
   $('code').value=location.hash.slice(1);
 }).catch(e=>say('Lỗi kết nối: '+e.code));
 
@@ -92,6 +103,7 @@ function apply(){
 }
 
 function changed({data}){
+  if(data===0&&st&&st.v===cur)return next();
   if(!st||(data!==1&&data!==2))return;
   if(!started){
     if(data!==1)return;
@@ -108,6 +120,20 @@ function enter(code){
   if(!$('agree').checked)return say('Hãy đánh dấu đồng ý nội quy trước.');
   if(!/^[A-Z0-9]{6}$/.test(code))return say('Mã phòng gồm 6 ký tự.');
   room=code;location.hash=code;say('');
+  const uid=auth.currentUser.uid,me=$('name').value.trim()||'Khách';
+  const present=(path,val)=>onValue(ref(db,'.info/connected'),s=>{
+    if(!s.val())return;
+    const r=ref(db,path);
+    onDisconnect(r).remove().then(()=>set(r,val)).catch(()=>{});
+  });
+  present(`rooms/${room}/members/${uid}`,true);
+  let listed=false;
+  onValue(ref(db,`rooms/${room}/public`),s=>{if(s.val()&&!listed){listed=true;present(`lobby/${room}/${uid}`,me)}});
+  onValue(ref(db,`rooms/${room}/members`),s=>$('count').textContent=s.size+' người đang xem');
+  onValue(ref(db,`rooms/${room}/queue`),s=>{
+    queue=[];s.forEach(c=>{queue.push([c.key,c.val()])});
+    $('queueInfo').textContent=queue.length?`Đang chờ: ${queue.length} video`:'Hàng chờ trống';
+  });
   $('home').hidden=true;$('room').hidden=false;$('roomCode').textContent=code;
   onValue(ref(db,'.info/serverTimeOffset'),s=>offset=s.val()||0);
   onValue(ref(db,`rooms/${room}/state`),s=>{st=s.val();apply()},e=>say('Lỗi: '+e.message));
@@ -126,15 +152,28 @@ function enter(code){
 }
 
 const abc='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-$('create').onclick=()=>enter(Array.from({length:6},()=>abc[Math.random()*32|0]).join(''));
+$('create').onclick=async()=>{
+  const code=Array.from({length:6},()=>abc[Math.random()*32|0]).join('');
+  if($('pub').checked&&$('agree').checked)await set(ref(db,`rooms/${code}/public`),true).catch(e=>say('Lỗi: '+e.message));
+  enter(code);
+};
+$('random').onclick=()=>open.length?enter(open[Math.random()*open.length|0][0]):say('Chưa có phòng công khai. Bạn tạo một phòng nhé.');
+$('leave').onclick=()=>{location.href=location.pathname};
 $('join').onclick=()=>enter($('code').value);
 $('share').onclick=()=>navigator.clipboard.writeText(location.href).then(()=>$('share').textContent='Đã chép');
-$('videoForm').onsubmit=e=>{
-  e.preventDefault();
+const pick=()=>{
   const m=$('link').value.match(/(?:youtu\.be\/|[?&]v=|shorts\/|embed\/|live\/)([\w-]{11})/);
-  if(!m)return say('Link YouTube chưa đúng.');
-  say('');$('link').value='';save(m[1],false,0);
+  if(!m)return say('Link YouTube chưa đúng.'),null;
+  say('');$('link').value='';return m[1];
 };
+const next=()=>{
+  if(!queue.length)return;
+  const [k,v]=queue[0];
+  set(ref(db,`rooms/${room}/queue/${k}`),null);save(v,true,0);
+};
+$('videoForm').onsubmit=e=>{e.preventDefault();const v=pick();if(v)save(v,false,0)};
+$('addQ').onclick=()=>{const v=pick();if(v)st?push(ref(db,`rooms/${room}/queue`),v):save(v,false,0)};
+$('skip').onclick=next;
 $('chatForm').onsubmit=e=>{
   e.preventDefault();
   const text=$('text').value.trim();
