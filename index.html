@@ -41,7 +41,7 @@ a{color:inherit}
   <div class="row"><button id="random" class="wide" disabled>Vào phòng ngẫu nhiên</button></div>
   <div id="lobby"></div>
   <div class="row"><input id="code" maxlength="6" placeholder="Mã phòng"><button id="join" disabled>Vào phòng</button></div>
-  <p style="text-align:center"><a href="shorts.html"><b>▶ Lướt video ngắn</b></a></p>
+  <p style="text-align:center"><a href="shorts.html"><b>▶ Lướt video ngắn</b></a> · <a href="chat.html"><b>💬 Tin nhắn</b></a></p>
 </section>
 <section id="room" hidden>
   <div class="ticket"><span>Mã phòng <b id="roomCode"></b><br><small id="count"></small></span><button id="share">Chép link mời</button></div>
@@ -49,7 +49,7 @@ a{color:inherit}
   <div class="row" style="align-items:center"><span id="queueInfo" style="flex:1">Hàng chờ trống</span><button id="skip">Bỏ qua ⏭</button><button id="leave">Rời phòng</button></div>
   <div id="box"><div id="player"></div></div>
   <div id="log" aria-live="polite"></div>
-  <div class="row" id="actions" hidden><b id="who" style="flex:1;align-self:center"></b><button id="report">Báo cáo</button><button id="block">Chặn</button><button id="cancel">Đóng</button></div>
+  <div class="row" id="actions" style="flex-wrap:wrap" hidden><b id="who" style="flex:1;align-self:center"></b><button id="report">Báo cáo</button><button id="block">Chặn</button><button id="dm">Nhắn riêng</button><button id="cancel">Đóng</button></div>
   <form class="row" id="chatForm"><input id="text" maxlength="300" placeholder="Nhắn gì đó"><button>Gửi</button></form>
   <p><button id="reportRoom">Báo cáo phòng này</button> <a href="privacy.html" target="_blank">Nội quy</a></p>
 </section>
@@ -193,6 +193,7 @@ $('block').onclick=()=>{
   for(const d of $('log').children)if(d.dataset.uid===picked.uid)d.hidden=true;
   $('actions').hidden=true;
 };
+$('dm').onclick=()=>window.open(`chat.html?to=${picked.uid}&n=${encodeURIComponent(picked.name)}`,'_blank');
 $('cancel').onclick=()=>$('actions').hidden=true;
 $('reportRoom').onclick=()=>report({video:cur||''}).then(()=>$('reportRoom').textContent='Đã báo cáo').catch(()=>$('reportRoom').textContent='Báo cáo bị lỗi');
 </script>
