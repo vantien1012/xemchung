@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tin nhắn - Xem Chung</title>
+<style>
+:root{color-scheme:light;--bg:#f5f1fc;--card:#fff;--ink:#22143d;--line:#cfc3e8}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#1b1030;--card:#2a1b47;--ink:#f5f1fc;--line:#4a3773}}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:640px;padding:12px;background:var(--bg);color:var(--ink);font:16px/1.4 sans-serif}
+a{color:inherit}
+input,button{font:inherit;min-width:0;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+button{border:0;background:#ffc145;color:#22143d;font-weight:700}
+.row{display:flex;gap:8px;margin:8px 0;align-items:center}
+.row>*{flex:1;text-align:center}
+#log{height:50vh;overflow-y:auto;background:var(--card);border-radius:12px;padding:10px;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.wide{width:100%;margin-top:8px;text-align:left}
+</style>
+</head>
+<body>
+<div class="row"><a href="./">← Trang chính</a><b>Tin nhắn riêng</b></div>
+<div class="row"><input id="name" maxlength="20" placeholder="Tên của bạn"></div>
+<label style="display:flex;gap:8px"><input type="checkbox" id="agree"><span>Tôi đủ 18 tuổi và đồng ý <a href="privacy.html">Nội quy</a></span></label>
+<p id="msg" role="status">Đang kết nối…</p>
+<section id="home" hidden>
+  <button id="share" class="wide" style="text-align:center">Chép link để người khác nhắn cho mình</button>
+  <div id="inbox"></div>
+</section>
+<section id="conv" hidden>
+  <div class="row"><b id="peer"></b><button id="report">Báo cáo</button><button id="block">Chặn</button></div>
+  <div id="log" aria-live="polite"></div>
+  <form class="row" id="form"><input id="text" maxlength="500" placeholder="Nhắn gì đó" style="flex:3"><button>Gửi</button></form>
+  <p><a href="chat.html">Tất cả tin nhắn</a></p>
+</section>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+import {getAuth,signInAnonymously} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+import {getDatabase,ref,set,push,onValue,onChildAdded,query,limitToLast,serverTimestamp} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
+
+const app=initializeApp({
+  apiKey:"AIzaSyB8qx_7Wm_2wFrakPEaxqbxy9EYDwBhoLY",
+  authDomain:"xemchung-54e1d.firebaseapp.com",
+  databaseURL:"https://xemchung-54e1d-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId:"xemchung-54e1d",
+  appId:"1:291828157310:web:01b91aabd495c94aa2812f"
+});
+const auth=getAuth(app),db=getDatabase(app),$=id=>document.getElementById(id);
+const say=t=>$('msg').textContent=t;
+const read=k=>{try{return localStorage.getItem(k)||''}catch{return ''}};
+const keep=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
+$('name').value=read('name');$('name').onchange=()=>keep('name',$('name').value);
+$('agree').checked=read('agreed')==='1';
+$('agree').onchange=()=>keep('agreed',$('agree').checked?'1':'');
+const me=()=>$('name').value.trim()||'Khách';
+const params=new URLSearchParams(location.search),to=params.get('to'),peer=(params.get('n')||'Người dùng').slice(0,20);
+
+signInAnonymously(auth).then(({user})=>{
+  const uid=user.uid;say('');
+  $('share').onclick=()=>navigator.clipboard.writeText(`${location.origin}${location.pathname}?to=${uid}&n=${encodeURIComponent(me())}`).then(()=>$('share').textContent='Đã chép link');
+  if(!to||to===uid||!/^[A-Za-z0-9]{20,40}$/.test(to)){
+    $('home').hidden=false;
+    onValue(ref(db,`inbox/${uid}`),snap=>{
+      const list=[];snap.forEach(c=>{list.push([c.key,c.val()])});
+      list.sort((a,b)=>b[1].at-a[1].at);
+      $('inbox').replaceChildren(...list.map(([id,v])=>{
+        const b=document.createElement('button');b.className='wide';
+        b.textContent=`${v.name}: ${v.last}`;
+        b.onclick=()=>location.href=`chat.html?to=${id}&n=${encodeURIComponent(v.name)}`;
+        return b;
+      }));
+      if(!list.length)$('inbox').textContent='Chưa có tin nhắn.';
+    },e=>say('Lỗi: '+e.message));
+    return;
+  }
+  const chat=[uid,to].sort().join('_');
+  $('conv').hidden=false;$('peer').textContent=peer;
+  onChildAdded(query(ref(db,`dm/${chat}`),limitToLast(50)),c=>{
+    const m=c.val(),line=document.createElement('div');
+    line.textContent=(m.uid===uid?'Bạn':peer)+': '+m.text;
+    if(m.uid===uid)line.style.textAlign='right';
+    $('log').append(line);$('log').scrollTop=$('log').scrollHeight;
+  },e=>say('Lỗi: '+e.message));
+  $('form').onsubmit=e=>{
+    e.preventDefault();
+    if(!$('agree').checked)return say('Hãy đánh dấu đồng ý nội quy trước.');
+    const text=$('text').value.trim();
+    if(!text)return;
+    $('text').value='';say('');
+    push(ref(db,`dm/${chat}`),{uid,to,text,at:serverTimestamp()}).then(()=>{
+      const last=text.slice(0,50);
+      set(ref(db,`inbox/${to}/${uid}`),{name:me(),last,at:serverTimestamp()});
+      set(ref(db,`inbox/${uid}/${to}`),{name:peer,last,at:serverTimestamp()});
+    }).catch(()=>say('Không gửi được. Có thể bạn đã bị chặn.'));
+  };
+  $('report').onclick=()=>push(ref(db,'reports'),{by:uid,target:to,name:peer,chat,at:Date.now()}).then(()=>say('Đã gửi báo cáo.')).catch(e=>say('Lỗi: '+e.message));
+  $('block').onclick=()=>set(ref(db,`blocks/${uid}/${to}`),true).then(()=>{
+    set(ref(db,`inbox/${uid}/${to}`),null);
+    say('Đã chặn. Người này không nhắn cho bạn được nữa.');
+  }).catch(e=>say('Lỗi: '+e.message));
+}).catch(e=>say('Lỗi kết nối: '+e.message));
+</script>
+</body>
+</html>
