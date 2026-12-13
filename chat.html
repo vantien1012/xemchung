@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tin nhắn - Xem Chung</title>
+<title>Tin nhắn - Nunu</title>
 <style>
 :root{color-scheme:light;--bg:#f5f1fc;--card:#fff;--ink:#22143d;--line:#cfc3e8}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#1b1030;--card:#2a1b47;--ink:#f5f1fc;--line:#4a3773}}
@@ -17,6 +17,28 @@ button{border:0;background:#ffc145;color:#22143d;font-weight:700}
 #log{height:50vh;overflow-y:auto;background:var(--card);border-radius:12px;padding:10px;overflow-wrap:anywhere}
 [hidden]{display:none!important}
 .wide{width:100%;margin-top:8px;text-align:left}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fff5f9;--card:#fff;--ink:#4a2545;--line:#ffd0e2}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#241528;--card:#37213c;--ink:#ffeaf4;--line:#5c3860}}
+body{font-family:"Baloo 2",system-ui,sans-serif;padding-bottom:96px}
+input,button{border-radius:999px;border:2px solid var(--line)}
+button{background:linear-gradient(135deg,#f0569a,#ff8a70);color:#fff;border:0;box-shadow:0 3px 10px #ff7eb344}
+button:active{transform:scale(.96)}
+#log,#panel,details{border-radius:20px;border:2px solid var(--line);background:var(--card)}
+details{padding:10px;margin:8px 0}
+summary{font-weight:800}
+.ticket{border-color:#ff7eb3;border-radius:20px}
+header{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.chips{display:flex;gap:8px;margin:8px 0;overflow-x:auto}
+.chips button{white-space:nowrap}
+.card{display:block;width:100%;padding:0 0 8px;margin:0 0 14px;background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:20px;overflow:hidden;text-align:left}
+.card img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+.card b,.card small{display:block;padding:4px 12px 0}
+.tabs{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));max-width:624px;margin:auto;display:flex;justify-content:space-around;padding:12px;border-radius:999px;background:var(--card);border:2px solid var(--line);box-shadow:0 4px 16px #0002}
+.tabs a{text-decoration:none;font-weight:800;color:var(--ink)}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -34,6 +56,7 @@ button{border:0;background:#ffc145;color:#22143d;font-weight:700}
   <form class="row" id="form"><input id="text" maxlength="500" placeholder="Nhắn gì đó" style="flex:3"><button>Gửi</button></form>
   <p><a href="chat.html">Tất cả tin nhắn</a></p>
 </section>
+<nav class="tabs" id="tabs"><a href="./">🏠 Trang chủ</a><a href="shorts.html">🎬 Ngắn</a><a href="chat.html">💌 Tin nhắn</a></nav>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 import {getAuth,signInAnonymously} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";

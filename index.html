@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<title>Xem Chung</title>
+<title>Nunu by NGUYỄN VĂN TIÊN</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
-<meta name="theme-color" content="#1b1030">
+<meta name="theme-color" content="#241528">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--bg:#f5f1fc;--card:#fff;--ink:#22143d;--line:#cfc3e8}
@@ -29,19 +29,42 @@ a{color:inherit}
 #log{height:220px;overflow-y:auto;background:var(--card);border-radius:12px;padding:10px;margin-top:8px;overflow-wrap:anywhere}
 [hidden]{display:none!important}
 </style>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fff5f9;--card:#fff;--ink:#4a2545;--line:#ffd0e2}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#241528;--card:#37213c;--ink:#ffeaf4;--line:#5c3860}}
+body{font-family:"Baloo 2",system-ui,sans-serif;padding-bottom:96px}
+input,button{border-radius:999px;border:2px solid var(--line)}
+button{background:linear-gradient(135deg,#f0569a,#ff8a70);color:#fff;border:0;box-shadow:0 3px 10px #ff7eb344}
+button:active{transform:scale(.96)}
+#log,#panel,details{border-radius:20px;border:2px solid var(--line);background:var(--card)}
+details{padding:10px;margin:8px 0}
+summary{font-weight:800}
+.ticket{border-color:#ff7eb3;border-radius:20px}
+header{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.chips{display:flex;gap:8px;margin:8px 0;overflow-x:auto}
+.chips button{white-space:nowrap}
+.card{display:block;width:100%;padding:0 0 8px;margin:0 0 14px;background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:20px;overflow:hidden;text-align:left}
+.card img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+.card b,.card small{display:block;padding:4px 12px 0}
+.tabs{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));max-width:624px;margin:auto;display:flex;justify-content:space-around;padding:12px;border-radius:999px;background:var(--card);border:2px solid var(--line);box-shadow:0 4px 16px #0002}
+.tabs a{text-decoration:none;font-weight:800;color:var(--ink)}
+[hidden]{display:none!important}
+</style>
 </head>
 <body>
-<h1>Xem Chung</h1>
+<header><h1>🐰 Nunu</h1><small>by NGUYỄN VĂN TIÊN</small></header>
 <p id="msg" role="status">Đang kết nối…</p>
 <section id="home">
   <input id="name" class="wide" maxlength="20" placeholder="Tên của bạn">
   <label style="display:flex;gap:8px;margin:8px 0"><input type="checkbox" id="agree"><span>Tôi đủ 18 tuổi và đồng ý <a href="privacy.html" target="_blank">Nội quy và Chính sách quyền riêng tư</a></span></label>
+  <details id="rooms"><summary>👯 Phòng xem chung</summary>
   <label style="display:flex;gap:8px"><input type="checkbox" id="pub"><span>Phòng công khai (người lạ thấy tên bạn và vào được)</span></label>
   <div class="row"><button id="create" class="wide" disabled>Tạo phòng mới</button></div>
   <div class="row"><button id="random" class="wide" disabled>Vào phòng ngẫu nhiên</button></div>
   <div id="lobby"></div>
   <div class="row"><input id="code" maxlength="6" placeholder="Mã phòng"><button id="join" disabled>Vào phòng</button></div>
-  <p style="text-align:center"><a href="shorts.html"><b>▶ Lướt video ngắn</b></a> · <a href="chat.html"><b>💬 Tin nhắn</b></a></p>
+  </details>
 </section>
 <section id="room" hidden>
   <div class="ticket"><span>Mã phòng <b id="roomCode"></b><br><small id="count"></small></span><button id="share">Chép link mời</button></div>
@@ -53,6 +76,13 @@ a{color:inherit}
   <form class="row" id="chatForm"><input id="text" maxlength="300" placeholder="Nhắn gì đó"><button>Gửi</button></form>
   <p><button id="reportRoom">Báo cáo phòng này</button> <a href="privacy.html" target="_blank">Nội quy</a></p>
 </section>
+<div id="browse">
+  <form class="row" id="search"><input id="q" placeholder="🔍 Tìm video"><button>Tìm</button></form>
+  <div class="chips" id="chips"><button data-c="">✨ Nổi bật</button><button data-c="10">🎵 Nhạc</button><button data-c="20">🎮 Game</button></div>
+  <div id="feed"></div>
+  <p><small>Video và gợi ý từ YouTube</small></p>
+</div>
+<nav class="tabs" id="tabs"><a href="./">🏠 Trang chủ</a><a href="shorts.html">🎬 Ngắn</a><a href="chat.html">💌 Tin nhắn</a></nav>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 import {getAuth,signInAnonymously} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -136,7 +166,7 @@ function enter(code){
     queue=[];s.forEach(c=>{queue.push([c.key,c.val()])});
     $('queueInfo').textContent=queue.length?`Đang chờ: ${queue.length} video`:'Hàng chờ trống';
   });
-  $('home').hidden=true;$('room').hidden=false;$('roomCode').textContent=code;
+  $('home').hidden=true;$('room').hidden=false;$('tabs').hidden=true;scrollTo(0,0);$('roomCode').textContent=code;
   onValue(ref(db,'.info/serverTimeOffset'),s=>offset=s.val()||0);
   onValue(ref(db,`rooms/${room}/state`),s=>{st=s.val();apply()},e=>say('Lỗi: '+e.message));
   onChildAdded(query(ref(db,`rooms/${room}/chat`),limitToLast(50)),s=>{
@@ -153,6 +183,48 @@ function enter(code){
   tag.src='https://www.youtube.com/iframe_api';document.body.append(tag);
 }
 
+const ytKey=fetch('yt-key.txt',{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>t.trim()).catch(()=>'');
+const dec=s=>new DOMParser().parseFromString(s,'text/html').documentElement.textContent;
+async function yt(path,params){
+  const key=await ytKey;if(!key)throw new Error('nokey');
+  const url=`https://www.googleapis.com/youtube/v3/${path}?${new URLSearchParams(params)}`;
+  try{const c=JSON.parse(localStorage.getItem(url));if(c&&Date.now()-c.at<432e5)return c.items}catch{}
+  const r=await fetch(url+'&key='+key),d=await r.json();
+  if(!r.ok)throw new Error(d.error?.message||r.status);
+  try{localStorage.setItem(url,JSON.stringify({at:Date.now(),items:d.items}))}catch{}
+  return d.items;
+}
+function openVideo(v){
+  if(room){save(v,false,0);scrollTo(0,0);return}
+  if(!auth.currentUser)return;
+  scrollTo(0,0);
+  if(!$('agree').checked)return say('Đánh dấu đồng ý nội quy rồi chọn lại video nhé.');
+  enter(Array.from({length:6},()=>abc[Math.random()*32|0]).join(''));
+  save(v,false,0);
+}
+function card(it){
+  const s=it.snippet,b=document.createElement('button'),img=new Image(),t=document.createElement('b'),c=document.createElement('small');
+  b.className='card';img.src=s.thumbnails.medium.url;img.alt='';img.loading='lazy';
+  t.textContent=dec(s.title);c.textContent=dec(s.channelTitle);
+  b.append(img,t,c);b.onclick=()=>openVideo(it.id.videoId||it.id);
+  return b;
+}
+async function feed(path,params){
+  $('feed').textContent='Đang tải… 🐰';
+  try{
+    const items=(await yt(path,params)).filter(x=>x.status?.embeddable!==false);
+    $('feed').replaceChildren(...items.map(card));
+    if(!items.length)$('feed').textContent='Không có video nào.';
+  }catch(e){$('feed').textContent=e.message==='nokey'?'Chưa có khóa YouTube nên chưa hiện gợi ý được.':'Không tải được video: '+e.message}
+}
+const popular=cat=>feed('videos',{part:'snippet,status',chart:'mostPopular',regionCode:'VN',maxResults:24,...(cat&&{videoCategoryId:cat})});
+for(const b of $('chips').children)b.onclick=()=>popular(b.dataset.c);
+$('search').onsubmit=e=>{
+  e.preventDefault();const q=$('q').value.trim();
+  if(q)feed('search',{part:'snippet',type:'video',videoEmbeddable:'true',safeSearch:'strict',regionCode:'VN',maxResults:20,q});
+};
+popular('');
+if(location.hash)$('rooms').open=true;
 const abc='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 $('create').onclick=async()=>{
   const code=Array.from({length:6},()=>abc[Math.random()*32|0]).join('');

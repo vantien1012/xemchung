@@ -1,12 +1,12 @@
 {
- "name": "Xem Chung",
- "short_name": "Xem Chung",
+ "name": "Nunu by NGUYỄN VĂN TIÊN",
+ "short_name": "Nunu",
  "id": "./",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
- "background_color": "#1b1030",
- "theme_color": "#1b1030",
+ "background_color": "#241528",
+ "theme_color": "#241528",
  "icons": [
   {
    "src": "icon-192.png",
