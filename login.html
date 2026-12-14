@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tài khoản - Nunu</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f5f1fc;--card:#fff;--ink:#22143d;--line:#cfc3e8}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#1b1030;--card:#2a1b47;--ink:#f5f1fc;--line:#4a3773}}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:640px;padding:12px;background:var(--bg);color:var(--ink);font:16px/1.4 "Baloo 2",sans-serif}
+h1{margin:4px 0;font-weight:800}
+input,button{font:inherit;min-width:0;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+button{border:0;background:#ffc145;color:#22143d;font-weight:800}
+button:disabled{opacity:.5}
+.row{display:flex;gap:8px;margin:8px 0}
+.row input,.wide{flex:1;width:100%}
+.ticket{display:flex;justify-content:space-between;align-items:center;border:2px dashed #ffc145;border-radius:12px;padding:8px 12px}
+.ticket b{font-size:22px;letter-spacing:2px}
+#box{aspect-ratio:16/9;background:#000}
+#box iframe{width:100%;height:100%;border:0}
+a{color:inherit}
+#log div{cursor:pointer}
+#log{height:220px;overflow-y:auto;background:var(--card);border-radius:12px;padding:10px;margin-top:8px;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fff5f9;--card:#fff;--ink:#4a2545;--line:#ffd0e2}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#241528;--card:#37213c;--ink:#ffeaf4;--line:#5c3860}}
+body{font-family:"Baloo 2",system-ui,sans-serif;padding-bottom:96px}
+input,button{border-radius:999px;border:2px solid var(--line)}
+button{background:linear-gradient(135deg,#f0569a,#ff8a70);color:#fff;border:0;box-shadow:0 3px 10px #ff7eb344}
+button:active{transform:scale(.96)}
+#log,#panel,details{border-radius:20px;border:2px solid var(--line);background:var(--card)}
+details{padding:10px;margin:8px 0}
+summary{font-weight:800}
+.ticket{border-color:#ff7eb3;border-radius:20px}
+header{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.chips{display:flex;gap:8px;margin:8px 0;overflow-x:auto}
+.chips button{white-space:nowrap}
+.card{display:block;width:100%;padding:0 0 8px;margin:0 0 14px;background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:20px;overflow:hidden;text-align:left}
+.card img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+.card b,.card small{display:block;padding:4px 12px 0}
+.tabs{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));max-width:624px;margin:auto;display:flex;justify-content:space-around;padding:12px;border-radius:999px;background:var(--card);border:2px solid var(--line);box-shadow:0 4px 16px #0002}
+.tabs a{text-decoration:none;font-weight:800;color:var(--ink)}
+[hidden]{display:none!important}
+</style>
+<style>.tabs{left:0;right:0;bottom:0;max-width:none;border-radius:0;border-width:2px 0 0;padding:6px 0 calc(6px + env(safe-area-inset-bottom,0px));text-align:center;font-size:13px;line-height:1.3}.tabs a{flex:1}</style>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:640px;padding:12px 12px 96px;background:var(--bg);color:var(--ink)}
+a{color:inherit}
+input,button{font:inherit;padding:10px 14px;background:var(--card);color:var(--ink)}
+button{background:linear-gradient(135deg,#f0569a,#ff8a70);color:#fff}
+.wide{display:block;width:100%;margin:8px 0}
+</style>
+</head>
+<body>
+<header><h1>🐰 Nunu</h1><small>by NGUYỄN VĂN TIÊN</small></header>
+<p id="msg" role="status">Đang tải…</p>
+<section id="out" hidden>
+  <label style="display:flex;gap:8px"><input type="checkbox" id="agree"><span>Tôi đủ 18 tuổi và đồng ý <a href="privacy.html">Nội quy và Chính sách quyền riêng tư</a></span></label>
+  <button id="google" class="wide">Tiếp tục với Google (Gmail)</button>
+  <p style="text-align:center">hoặc dùng email</p>
+  <input id="name" class="wide" maxlength="20" placeholder="Tên hiển thị (khi đăng ký)">
+  <input id="email" class="wide" type="email" placeholder="Email">
+  <input id="pass" class="wide" type="password" placeholder="Mật khẩu (từ 6 ký tự)">
+  <button id="signin" class="wide">Đăng nhập</button>
+  <button id="signup" class="wide">Đăng ký tài khoản mới</button>
+  <button id="forgot" class="wide">Quên mật khẩu?</button>
+</section>
+<section id="in" hidden>
+  <h2 id="me"></h2><p id="mail"></p>
+  <input id="newname" class="wide" maxlength="20" placeholder="Tên mới">
+  <button id="save" class="wide">Đổi tên</button>
+  <button id="logout" class="wide">Đăng xuất</button>
+  <button id="del" class="wide">Xóa tài khoản</button>
+  <p><a href="privacy.html">Nội quy và quyền riêng tư</a></p>
+</section>
+<nav class="tabs" id="tabs"><a href="./">🏠<br>Trang chủ</a><a href="shorts.html">🎬<br>Ngắn</a><a href="./?tab=rooms">👯<br>Phòng</a><a href="chat.html">💌<br>Tin nhắn</a><a href="login.html">👤<br>Bạn</a></nav>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+import {getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWithEmailAndPassword,createUserWithEmailAndPassword,updateProfile,sendPasswordResetEmail,signOut,deleteUser} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+
+const app=initializeApp({
+  apiKey:"AIzaSyB8qx_7Wm_2wFrakPEaxqbxy9EYDwBhoLY",
+  authDomain:"xemchung-54e1d.firebaseapp.com",
+  databaseURL:"https://xemchung-54e1d-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId:"xemchung-54e1d",
+  storageBucket:"xemchung-54e1d.firebasestorage.app",
+  messagingSenderId:"291828157310",
+  appId:"1:291828157310:web:01b91aabd495c94aa2812f"
+});
+const auth=getAuth(app),$=id=>document.getElementById(id),say=t=>$('msg').textContent=t;
+auth.languageCode='vi';
+const next=new URLSearchParams(location.search).get('next');
+const base=location.pathname.replace(/[^/]*$/,'');
+const dest=next&&next.startsWith(base)&&!next.includes('login.html')?next:'./';
+let busy=false,sure=false;
+const ERR={'auth/invalid-credential':'Sai email hoặc mật khẩu.','auth/email-already-in-use':'Email này đã đăng ký. Hãy bấm Đăng nhập.','auth/weak-password':'Mật khẩu cần ít nhất 6 ký tự.','auth/invalid-email':'Email chưa đúng.','auth/missing-password':'Bạn chưa nhập mật khẩu.','auth/popup-closed-by-user':'Bạn đã đóng cửa sổ Google.','auth/popup-blocked':'Trình duyệt chặn cửa sổ Google.','auth/unauthorized-domain':'Chưa thêm tên miền trong Firebase.','auth/operation-not-allowed':'Chưa bật cách đăng nhập này trong Firebase.','auth/requires-recent-login':'Hãy đăng xuất, đăng nhập lại rồi thử.'};
+const fail=e=>{busy=false;say(ERR[e.code]||'Lỗi: '+e.code)};
+const agreed=()=>$('agree').checked||(say('Hãy đánh dấu đồng ý nội quy trước.'),false);
+const done=()=>location.replace(dest);
+const view=u=>{
+  const ok=u&&!u.isAnonymous;
+  $('out').hidden=ok;$('in').hidden=!ok;say('');
+  if(ok){$('me').textContent=u.displayName||'Bạn';$('mail').textContent=u.email||''}
+};
+onAuthStateChanged(auth,u=>{if(busy)return;if(u&&!u.isAnonymous&&next)return done();view(u)});
+$('google').onclick=()=>{if(!agreed())return;busy=true;signInWithPopup(auth,new GoogleAuthProvider()).then(done).catch(fail)};
+$('signin').onclick=()=>{if(!agreed())return;busy=true;signInWithEmailAndPassword(auth,$('email').value.trim(),$('pass').value).then(done).catch(fail)};
+$('signup').onclick=async()=>{
+  if(!agreed())return;
+  const name=$('name').value.trim();if(!name)return say('Nhập tên hiển thị.');
+  busy=true;
+  try{const c=await createUserWithEmailAndPassword(auth,$('email').value.trim(),$('pass').value);await updateProfile(c.user,{displayName:name});done()}catch(e){fail(e)}
+};
+$('forgot').onclick=()=>{const m=$('email').value.trim();if(!m)return say('Nhập email trước.');sendPasswordResetEmail(auth,m).then(()=>say('Đã gửi email đặt lại mật khẩu, xem cả mục Thư rác.')).catch(fail)};
+$('save').onclick=()=>{const name=$('newname').value.trim();if(name)updateProfile(auth.currentUser,{displayName:name}).then(()=>{view(auth.currentUser);say('Đã đổi tên.')}).catch(fail)};
+$('logout').onclick=()=>signOut(auth).then(()=>location.replace('login.html'));
+$('del').onclick=()=>{
+  if(!sure){sure=true;$('del').textContent='Bấm lần nữa để xóa tài khoản';return}
+  deleteUser(auth.currentUser).then(()=>location.replace('login.html')).catch(fail);
+};
+</script>
+</body>
+</html>
