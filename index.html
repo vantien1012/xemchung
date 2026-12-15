@@ -68,6 +68,11 @@ h1{font-size:26px}header small{font-size:12px;opacity:.7}
 .card b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;padding:0;font-weight:500;line-height:1.3}
 .card small{padding:2px 0 0;opacity:.65}
 </style>
+<style>
+#room #box{position:sticky;top:0;z-index:6;margin:0 -12px}
+#info b{display:block;font-size:18px;line-height:1.3;margin-top:8px}#info small{opacity:.65}
+#room:not([hidden])~#browse .top{position:static}
+</style>
 </head>
 <body>
 <header><h1>🐰 Nunu</h1><small>by NGUYỄN VĂN TIÊN</small></header>
@@ -189,7 +194,7 @@ function enter(code){
     queue=[];s.forEach(c=>{queue.push([c.key,c.val()])});
     $('queueInfo').textContent=queue.length?`Đang chờ: ${queue.length} video`:'Hàng chờ trống';
   });
-  $('home').hidden=true;$('room').hidden=false;$('tabs').hidden=true;$('browse').hidden=false;scrollTo(0,0);$('roomCode').textContent=code;
+  $('home').hidden=true;$('room').hidden=false;$('tabs').hidden=true;document.querySelector('header').hidden=true;$('browse').hidden=false;scrollTo(0,0);$('roomCode').textContent=code;
   onValue(ref(db,'.info/serverTimeOffset'),s=>offset=s.val()||0);
   onValue(ref(db,`rooms/${room}/state`),s=>{st=s.val();apply()},e=>say('Lỗi: '+e.message));
   onChildAdded(query(ref(db,`rooms/${room}/chat`),limitToLast(50)),s=>{
@@ -299,6 +304,23 @@ $('block').onclick=()=>{
 $('dm').onclick=()=>window.open(`chat.html?to=${picked.uid}&n=${encodeURIComponent(picked.name)}`,'_blank');
 $('cancel').onclick=()=>$('actions').hidden=true;
 $('reportRoom').onclick=()=>report({video:cur||''}).then(()=>$('reportRoom').textContent='Đã báo cáo').catch(()=>$('reportRoom').textContent='Báo cáo bị lỗi');
+const R=$('room'),info=document.createElement('div'),more=document.createElement('details');
+info.id='info';info.innerHTML='<b id="vtitle">Đang tải video…</b><small id="vch"></small><div class="chips"><button id="vlike">♡ Thích</button><button id="vshare">↗ Chia sẻ</button></div>';
+more.innerHTML='<summary>👯 Xem chung · đổi video · hàng chờ</summary>';
+more.append(R.querySelector('.ticket'),$('videoForm'),$('skip').parentElement);
+R.prepend($('box'),info,more);
+$('text').placeholder='Bình luận…';
+let shown,off,mine=false;
+setInterval(()=>{
+  const d=ready&&player.getVideoData?.();
+  if(!d?.video_id||!d.title)return;
+  $('vtitle').textContent=d.title;$('vch').textContent=d.author;
+  if(d.video_id===shown)return;
+  shown=d.video_id;off?.();
+  off=onValue(ref(db,`rooms/v_${shown}/members`),s=>{mine=s.hasChild(auth.currentUser.uid);$('vlike').textContent=`${mine?'♥':'♡'} ${s.size||'Thích'}`});
+},1000);
+$('vlike').onclick=()=>{if(shown)set(ref(db,`rooms/v_${shown}/members/${auth.currentUser.uid}`),!mine||null)};
+$('vshare').onclick=()=>navigator.share?navigator.share({url:location.href}).catch(()=>{}):navigator.clipboard.writeText(location.href).then(()=>$('vshare').textContent='Đã chép link');
 </script>
 </body>
 </html>
