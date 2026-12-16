@@ -59,6 +59,7 @@ body{padding:8px 12px 96px}
 #menubox{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
 [hidden]{display:none!important}
 </style>
+<style>.tabs{font-size:11.5px}</style>
 </head>
 <body>
 <div id="listv">
@@ -75,7 +76,7 @@ body{padding:8px 12px 96px}
 <form id="form"><input id="text" maxlength="500" placeholder="Nhắn tin…"><button>➤</button></form>
 </div>
 <p id="msg" role="status">Đang kết nối…</p>
-<nav class="tabs" id="tabs"><a href="./">🏠<br>Trang chủ</a><a href="shorts.html">🎬<br>Ngắn</a><a href="./?tab=rooms">👯<br>Phòng</a><a href="chat.html">💌<br>Tin nhắn</a><a href="login.html">👤<br>Bạn</a></nav>
+<nav class="tabs" id="tabs"><a href="./">🏠<br>Trang chủ</a><a href="shorts.html">🎬<br>Ngắn</a><a href="./?tab=rooms">👯<br>Phòng</a><a href="posts.html">📰<br>Bài viết</a><a href="chat.html">💌<br>Tin nhắn</a><a href="login.html">👤<br>Bạn</a></nav>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 import {getAuth,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";

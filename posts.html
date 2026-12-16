@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tin nhắn - Nunu</title>
+<style>
+:root{color-scheme:light;--bg:#f5f1fc;--card:#fff;--ink:#22143d;--line:#cfc3e8}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#1b1030;--card:#2a1b47;--ink:#f5f1fc;--line:#4a3773}}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:640px;padding:12px;background:var(--bg);color:var(--ink);font:16px/1.4 sans-serif}
+a{color:inherit}
+input,button{font:inherit;min-width:0;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+button{border:0;background:#ffc145;color:#22143d;font-weight:700}
+.row{display:flex;gap:8px;margin:8px 0;align-items:center}
+.row>*{flex:1;text-align:center}
+#log{height:50vh;overflow-y:auto;background:var(--card);border-radius:12px;padding:10px;overflow-wrap:anywhere}
+[hidden]{display:none!important}
+.wide{width:100%;margin-top:8px;text-align:left}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fff5f9;--card:#fff;--ink:#4a2545;--line:#ffd0e2}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#241528;--card:#37213c;--ink:#ffeaf4;--line:#5c3860}}
+body{font-family:"Baloo 2",system-ui,sans-serif;padding-bottom:96px}
+input,button{border-radius:999px;border:2px solid var(--line)}
+button{background:linear-gradient(135deg,#f0569a,#ff8a70);color:#fff;border:0;box-shadow:0 3px 10px #ff7eb344}
+button:active{transform:scale(.96)}
+#log,#panel,details{border-radius:20px;border:2px solid var(--line);background:var(--card)}
+details{padding:10px;margin:8px 0}
+summary{font-weight:800}
+.ticket{border-color:#ff7eb3;border-radius:20px}
+header{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.chips{display:flex;gap:8px;margin:8px 0;overflow-x:auto}
+.chips button{white-space:nowrap}
+.card{display:block;width:100%;padding:0 0 8px;margin:0 0 14px;background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:20px;overflow:hidden;text-align:left}
+.card img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+.card b,.card small{display:block;padding:4px 12px 0}
+.tabs{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));max-width:624px;margin:auto;display:flex;justify-content:space-around;padding:12px;border-radius:999px;background:var(--card);border:2px solid var(--line);box-shadow:0 4px 16px #0002}
+.tabs a{text-decoration:none;font-weight:800;color:var(--ink)}
+[hidden]{display:none!important}
+</style>
+<style>.tabs{left:0;right:0;bottom:0;max-width:none;border-radius:0;border-width:2px 0 0;padding:6px 0 calc(6px + env(safe-area-inset-bottom,0px));text-align:center;font-size:13px;line-height:1.3}.tabs a{flex:1}</style>
+<style>
+body{padding:8px 12px 96px}
+.bar{display:flex;align-items:center;gap:10px;margin:4px 0 8px}.bar h2{margin:0;flex:1}
+.seg{display:flex;gap:6px;margin:8px 0}.seg button{flex:1;background:var(--card);color:var(--ink);border:2px solid var(--line);box-shadow:none;padding:6px 4px}.seg button.on{background:linear-gradient(135deg,#f0569a,#ff8a70);color:#fff;border-color:transparent}
+.item{display:flex;align-items:center;gap:10px;padding:8px 4px;cursor:pointer}.item .txt{flex:1;min-width:0}
+.item small{display:block;opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item button{padding:6px 12px;font-size:14px}
+.ava{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;text-transform:uppercase}
+#log{height:calc(100vh - 190px);overflow-y:auto;padding:4px}
+.bubble{max-width:78%;width:fit-content;padding:8px 12px;border-radius:18px;margin:4px 0;overflow-wrap:anywhere}
+.bubble small{display:block;font-size:10px;opacity:.7}
+.me{margin-left:auto;background:linear-gradient(135deg,#f0569a,#ff8a70);color:#fff;border-bottom-right-radius:6px}
+.them{background:var(--card);border:2px solid var(--line);border-bottom-left-radius:6px}
+#form{position:fixed;left:0;right:0;bottom:0;display:flex;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));background:var(--bg)}
+#form input{flex:1}
+#menubox{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+[hidden]{display:none!important}
+</style>
+<style>.tabs{font-size:11.5px}</style>
+<style>
+body{padding:8px 12px 96px}
+.card2{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:12px;margin:0 0 14px}
+.row2{display:flex;align-items:center;gap:10px}.row2>span{flex:1}
+textarea{font:inherit;width:100%;border-radius:16px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 12px;resize:none}
+.card2 input{width:100%;margin:8px 0}
+.card2 button{padding:6px 14px;font-size:14px}
+.acts{display:flex;gap:6px;margin-top:8px}.acts button{flex:1;background:var(--bg);color:var(--ink);box-shadow:none;border:2px solid var(--line)}
+.vid{position:relative;display:block;width:100%;padding:0;margin-top:8px;border-radius:16px;overflow:hidden;background:#000}
+.vid img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;opacity:.85}
+.vid b{position:absolute;inset:0;display:grid;place-items:center;font-size:48px;color:#fff}
+.ava{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;text-transform:uppercase}
+small{opacity:.65}.cm{margin:6px 0;overflow-wrap:anywhere}
+.cm button{padding:0 6px;background:none;color:var(--ink);box-shadow:none}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><h1>📰 Bài viết</h1></header>
+<div class="card2" id="composer">
+<div class="row2"><textarea id="ptext" maxlength="500" rows="2" placeholder="Bạn đang nghĩ gì?"></textarea></div>
+<input id="plink" placeholder="Gắn link YouTube (không bắt buộc)">
+<button id="post">Đăng bài</button>
+</div>
+<p id="msg" role="status">Đang kết nối…</p>
+<div id="feed"></div>
+<nav class="tabs" id="tabs"><a href="./">🏠<br>Trang chủ</a><a href="shorts.html">🎬<br>Ngắn</a><a href="./?tab=rooms">👯<br>Phòng</a><a href="posts.html">📰<br>Bài viết</a><a href="chat.html">💌<br>Tin nhắn</a><a href="login.html">👤<br>Bạn</a></nav>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+import {getAuth,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+import {getDatabase,ref,set,push,onValue,query,limitToLast,orderByChild,serverTimestamp} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js";
+
+const app=initializeApp({
+  apiKey:"AIzaSyB8qx_7Wm_2wFrakPEaxqbxy9EYDwBhoLY",
+  authDomain:"xemchung-54e1d.firebaseapp.com",
+  databaseURL:"https://xemchung-54e1d-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId:"xemchung-54e1d",
+  appId:"1:291828157310:web:01b91aabd495c94aa2812f"
+});
+const auth=getAuth(app),db=getDatabase(app),$=id=>document.getElementById(id);
+const say=t=>$('msg').textContent=t;
+const requireUser=a=>new Promise(res=>{const off=onAuthStateChanged(a,u=>{off();if(!u||u.isAnonymous)return location.replace('login.html?next='+encodeURIComponent(location.pathname+location.search+location.hash));res({user:u})})});
+let uid,me,posts=[],opened=new Set(),dirty=false,blocked=new Set();
+try{blocked=new Set(JSON.parse(localStorage.getItem('blocked')||'[]'))}catch{}
+const ago=t=>{const s=(Date.now()-t)/1000;return s<60?'vừa xong':s<3600?`${s/60|0} phút trước`:s<86400?`${s/3600|0} giờ trước`:`${s/86400|0} ngày trước`};
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;return e};
+const ava=name=>{const e=el('span','ava',[...name.trim()][0]||'♡');e.style.background=`hsl(${[...name].reduce((a,c)=>a+c.codePointAt(0),0)%360} 65% 55%)`;return e};
+const btn=(t,f)=>{const b=el('button','',t);b.onclick=f;return b};
+const report=data=>push(ref(db,'reports'),{by:uid,at:Date.now(),...data}).then(()=>say('Đã gửi báo cáo.')).catch(e=>say('Lỗi: '+e.message));
+const blockUser=id=>{blocked.add(id);try{localStorage.setItem('blocked',JSON.stringify([...blocked]))}catch{}render()};
+function card(p){
+  const c=el('article','card2'),head=el('div','row2'),who=el('span'),likes=Object.keys(p.likes||{}),liked=likes.includes(uid);
+  const cms=Object.values(p.comments||{}).sort((a,b)=>a.at-b.at);
+  who.append(el('b','',p.name),el('br'),el('small','',ago(p.at||Date.now())));
+  head.append(ava(p.name),who);
+  if(p.uid===uid)head.append(btn('🗑',()=>{if(confirm('Xóa bài viết này?'))set(ref(db,'posts/'+p.id),null)}));
+  else head.append(btn('🚩',()=>report({post:p.id,target:p.uid,name:p.name,text:p.text.slice(0,100)})),btn('🚫',()=>blockUser(p.uid)));
+  c.append(head,el('p','',p.text));
+  if(p.v){
+    const v=el('button','vid'),img=new Image();img.src=`https://i.ytimg.com/vi/${p.v}/hqdefault.jpg`;img.alt='';
+    v.append(img,el('b','','▶'));v.onclick=()=>location.href='./?v='+p.v;c.append(v);
+  }
+  const acts=el('div','acts');
+  acts.append(
+    btn((liked?'♥ ':'♡ ')+likes.length,()=>set(ref(db,`posts/${p.id}/likes/${uid}`),liked?null:true)),
+    btn('💬 '+cms.length,()=>{opened.has(p.id)?opened.delete(p.id):opened.add(p.id);render()}),
+    btn('↗',()=>navigator.share?navigator.share({text:p.text,url:location.href}).catch(()=>{}):navigator.clipboard.writeText(location.href).then(()=>say('Đã chép link.'))));
+  c.append(acts);
+  if(opened.has(p.id)){
+    for(const m of cms){
+      if(blocked.has(m.uid))continue;
+      const row=el('div','cm');row.append(el('b','',m.name+' '),el('span','',m.text));
+      if(m.uid!==uid)row.append(btn('🚩',()=>report({post:p.id,target:m.uid,name:m.name,text:m.text.slice(0,100)})));
+      c.append(row);
+    }
+    const f=el('form','row2'),i=el('input');i.placeholder='Viết bình luận…';i.maxLength=300;f.append(i,el('button','','Gửi'));
+    f.onsubmit=e=>{e.preventDefault();const text=i.value.trim();if(!text)return;i.value='';push(ref(db,`posts/${p.id}/comments`),{uid,name:me,text,at:serverTimestamp()}).catch(x=>say('Không gửi được: '+x.message))};
+    c.append(f);
+  }
+  return c;
+}
+function render(){
+  const list=posts.filter(p=>!blocked.has(p.uid));
+  $('feed').replaceChildren(...list.map(card));
+  if(!list.length)$('feed').textContent='Chưa có bài viết nào. Hãy đăng bài đầu tiên nhé!';
+}
+requireUser(auth).then(({user})=>{
+  uid=user.uid;me=(user.displayName||'Bạn').slice(0,20);say('');
+  onValue(query(ref(db,'posts'),orderByChild('at'),limitToLast(30)),s=>{
+    posts=[];s.forEach(c=>{posts.unshift({...c.val(),id:c.key})});
+    if(document.activeElement?.tagName==='INPUT'&&$('feed').contains(document.activeElement))dirty=true;else render();
+  },e=>say('Lỗi: '+e.message));
+  $('feed').addEventListener('focusout',()=>{if(dirty){dirty=false;setTimeout(render,300)}});
+  $('post').onclick=()=>{
+    const text=$('ptext').value.trim();if(!text)return say('Hãy viết gì đó trước nhé.');
+    const m=$('plink').value.match(/(?:youtu\.be\/|[?&]v=|shorts\/|embed\/|live\/)([\w-]{11})/);
+    if($('plink').value.trim()&&!m)return say('Link YouTube chưa đúng.');
+    push(ref(db,'posts'),{uid,name:me,text,at:serverTimestamp(),...(m&&{v:m[1]})})
+      .then(()=>{$('ptext').value='';$('plink').value='';say('Đã đăng.')}).catch(e=>say('Lỗi đăng: '+e.message));
+  };
+}).catch(e=>say('Lỗi kết nối: '+e.message));
+</script>
+</body>
+</html>
