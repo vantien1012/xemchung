@@ -64,6 +64,7 @@ button{background:linear-gradient(135deg,#f0569a,#ff8a70);color:#fff}
 <section id="out" hidden>
   <label style="display:flex;gap:8px"><input type="checkbox" id="agree"><span>Tôi đủ 18 tuổi và đồng ý <a href="privacy.html">Nội quy và Chính sách quyền riêng tư</a></span></label>
   <button id="google" class="wide">Tiếp tục với Google (Gmail)</button>
+  <button id="facebook" class="wide">Tiếp tục với Facebook</button>
   <p style="text-align:center">hoặc dùng email</p>
   <input id="name" class="wide" maxlength="20" placeholder="Tên hiển thị (khi đăng ký)">
   <input id="email" class="wide" type="email" placeholder="Email">
@@ -83,7 +84,7 @@ button{background:linear-gradient(135deg,#f0569a,#ff8a70);color:#fff}
 <nav class="tabs" id="tabs"><a href="./">🏠<br>Trang chủ</a><a href="shorts.html">🎬<br>Ngắn</a><a href="./?tab=rooms">👯<br>Phòng</a><a href="posts.html">📰<br>Bài viết</a><a href="chat.html">💌<br>Tin nhắn</a><a href="login.html">👤<br>Bạn</a></nav>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-import {getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWithEmailAndPassword,createUserWithEmailAndPassword,updateProfile,sendPasswordResetEmail,signOut,deleteUser} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+import {getAuth,onAuthStateChanged,GoogleAuthProvider,FacebookAuthProvider,signInWithPopup,signInWithEmailAndPassword,createUserWithEmailAndPassword,updateProfile,sendPasswordResetEmail,signOut,deleteUser} from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 
 const app=initializeApp({
   apiKey:"AIzaSyB8qx_7Wm_2wFrakPEaxqbxy9EYDwBhoLY",
@@ -100,7 +101,7 @@ const next=new URLSearchParams(location.search).get('next');
 const base=location.pathname.replace(/[^/]*$/,'');
 const dest=next&&next.startsWith(base)&&!next.includes('login.html')?next:'./';
 let busy=false,sure=false;
-const ERR={'auth/invalid-credential':'Sai email hoặc mật khẩu.','auth/email-already-in-use':'Email này đã đăng ký. Hãy bấm Đăng nhập.','auth/weak-password':'Mật khẩu cần ít nhất 6 ký tự.','auth/invalid-email':'Email chưa đúng.','auth/missing-password':'Bạn chưa nhập mật khẩu.','auth/popup-closed-by-user':'Bạn đã đóng cửa sổ Google.','auth/popup-blocked':'Trình duyệt chặn cửa sổ Google.','auth/unauthorized-domain':'Chưa thêm tên miền trong Firebase.','auth/operation-not-allowed':'Chưa bật cách đăng nhập này trong Firebase.','auth/requires-recent-login':'Hãy đăng xuất, đăng nhập lại rồi thử.'};
+const ERR={'auth/invalid-credential':'Sai email hoặc mật khẩu.','auth/email-already-in-use':'Email này đã đăng ký. Hãy bấm Đăng nhập.','auth/weak-password':'Mật khẩu cần ít nhất 6 ký tự.','auth/invalid-email':'Email chưa đúng.','auth/missing-password':'Bạn chưa nhập mật khẩu.','auth/popup-closed-by-user':'Bạn đã đóng cửa sổ Google.','auth/account-exists-with-different-credential':'Email này đã dùng cách đăng nhập khác (Google hoặc email). Hãy dùng cách cũ.','auth/popup-blocked':'Trình duyệt chặn cửa sổ Google.','auth/unauthorized-domain':'Chưa thêm tên miền trong Firebase.','auth/operation-not-allowed':'Chưa bật cách đăng nhập này trong Firebase.','auth/requires-recent-login':'Hãy đăng xuất, đăng nhập lại rồi thử.'};
 const fail=e=>{busy=false;say(ERR[e.code]||'Lỗi: '+e.code)};
 const agreed=()=>$('agree').checked||(say('Hãy đánh dấu đồng ý nội quy trước.'),false);
 const done=()=>location.replace(dest);
@@ -111,6 +112,7 @@ const view=u=>{
 };
 onAuthStateChanged(auth,u=>{if(busy)return;if(u&&!u.isAnonymous&&next)return done();view(u)});
 $('google').onclick=()=>{if(!agreed())return;busy=true;signInWithPopup(auth,new GoogleAuthProvider()).then(done).catch(fail)};
+$('facebook').onclick=()=>{if(!agreed())return;busy=true;signInWithPopup(auth,new FacebookAuthProvider()).then(done).catch(fail)};
 $('signin').onclick=()=>{if(!agreed())return;busy=true;signInWithEmailAndPassword(auth,$('email').value.trim(),$('pass').value).then(done).catch(fail)};
 $('signup').onclick=async()=>{
   if(!agreed())return;
